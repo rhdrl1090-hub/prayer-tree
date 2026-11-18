@@ -196,8 +196,9 @@ textarea, input[type="text"] {
 .page-switch button svg { width: 18px; height: 18px; }
 .page-switch button[aria-selected="true"] { background: var(--ink); color: var(--bg); }
 .pager {
-  display: flex; gap: 32px; align-items: flex-start; overflow-x: auto; overflow-y: hidden;
-  scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain;
+  /* pages only move by a clear sideways swipe (handled in script), never by a diagonal scroll */
+  display: flex; gap: 32px; align-items: flex-start; overflow: hidden; touch-action: pan-y;
+  scrollbar-width: none; overscroll-behavior-x: contain;
   margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px;
   transition: height .25s ease;
 }
@@ -982,10 +983,11 @@ textarea, input[type="text"] {
       '<label class="field-label" for="' + k + '-title">' + titleLabel + '</label>' +
       '<input type="text" id="' + k + '-title" data-kind="' + k + '" data-field="title" placeholder="예) 참 포도나무">' +
       '<div class="field-row"><label class="field-label" for="' + k + '-text">말씀</label>' +
-      '<button type="button" class="full-btn" data-full="' + k + '" hidden>전체 보기</button></div>' +
+      '<button type="button" class="full-btn" data-full="' + k + '-text" hidden>전체 보기</button></div>' +
       '<textarea class="word-text" id="' + k + '-text" data-kind="' + k + '" data-field="text" placeholder="말씀을 적거나, 갓피플성경에서 복사한 구절을 붙여넣으세요. 본문 칸도 함께 채워져요."></textarea>' +
-      '<label class="field-label" for="' + k + '-think">내 생각</label>' +
-      '<textarea class="lined" id="' + k + '-think" data-kind="' + k + '" data-field="think" placeholder="말씀을 통해 느낀 점, 삶에 적용할 점을 적어 보세요."></textarea>';
+      '<div class="field-row"><label class="field-label" for="' + k + '-think">내 생각</label>' +
+      '<button type="button" class="full-btn" data-full="' + k + '-think" hidden>전체 보기</button></div>' +
+      '<textarea class="lined longable" id="' + k + '-think" data-kind="' + k + '" data-field="think" placeholder="말씀을 통해 느낀 점, 삶에 적용할 점을 적어 보세요."></textarea>';
   }
   $('wordCards').innerHTML = KINDS.map(K =>
     '<section class="card word-card k-' + K.k + '">' +
@@ -1001,13 +1003,16 @@ textarea, input[type="text"] {
   function fillFields(k, part) {
     FIELDS.forEach(f => { const el = $(k + '-' + f); if (document.activeElement !== el) el.value = (part && part[f]) || ''; });
     updateRefLink($(k + '-link'), $(k + '-ref').value);
-    markLong(k);
+    markLong(k + '-text'); markLong(k + '-think');
   }
 
-  /* ---------- long 말씀: tapping the field opens the whole passage in a popup ---------- */
-  // key is a service kind (sun / fri / youth / qt) or 'memo' for the daily prayer memo
-  function elFor(k) { return k === 'memo' ? $('memo') : (k ? $(k + '-text') : null); }
-  function keyOf(el) { return el.id === 'memo' ? 'memo' : el.dataset.kind; }
+  /* ---------- long fields: tapping opens the whole text in a popup ---------- */
+  // key is the field's id: 'memo' (daily prayer memo), or '<kind>-text' / '<kind>-think' (말씀 / 내 생각)
+  function elFor(k) {
+    const el = k ? $(k) : null;
+    return el && (el.id === 'memo' || el.dataset.kind) ? el : null;
+  }
+  function keyOf(el) { return el.id; }
   function markLong(k) {
     const el = elFor(k), btn = document.querySelector('[data-full="' + k + '"]');
     if (!el || el.dataset.editing) return;
@@ -1021,12 +1026,15 @@ textarea, input[type="text"] {
   function openSheet(k) {
     const el = elFor(k); if (!el || !el.value.trim()) return;
     sheetKind = k; sheetReturn = document.activeElement; sheetOnEdit = null;
-    const K = KINDS.find(x => x.k === k);
-    $('sheet').querySelector('.sheet').className = 'sheet k-' + k;
-    $('sheetChip').textContent = k === 'memo' ? '기도' : K ? K.chip : 'QT';
-    const ref = k === 'memo' ? '' : $(k + '-ref').value.trim();
-    $('sheetTitle').textContent = k === 'memo' ? $('selTitle').textContent.replace(' · 오늘', '') + ' 기도 메모'
-      : ref || (K ? K.name + ' 말씀' : 'QT 말씀');
+    const memo = k === 'memo', kind = memo ? 'memo' : el.dataset.kind, think = el.dataset.field === 'think';
+    const K = KINDS.find(x => x.k === kind);
+    $('sheet').querySelector('.sheet').className = 'sheet k-' + kind;
+    $('sheetChip').textContent = memo ? '기도' : K ? K.chip : 'QT';
+    const ref = memo ? '' : $(kind + '-ref').value.trim();
+    const what = K ? K.name : 'QT';
+    $('sheetTitle').textContent = memo ? $('selTitle').textContent.replace(' · 오늘', '') + ' 기도 메모'
+      : think ? (ref ? ref + ' · ' : what + ' ') + '내 생각'
+      : ref || what + ' 말씀';
     const body = $('sheetBody'); body.innerHTML = '';
     el.value.split(/\n+/).forEach(line => {
       if (!line.trim()) return;
@@ -1375,14 +1383,42 @@ textarea, input[type="text"] {
     const top = pager.getBoundingClientRect().top + window.scrollY - 120;
     if (window.scrollY > top) window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
   }
-  pager.addEventListener('scroll', () => {
-    const step = pages[1].offsetLeft - pages[0].offsetLeft;
-    setPage(Math.max(0, Math.min(pages.length - 1, Math.round(pager.scrollLeft / step))));
+  function pageLeft(i) { return pages[i].offsetLeft - pages[0].offsetLeft; }
+  function goPage(i, instant) {
+    i = Math.max(0, Math.min(pages.length - 1, i));
+    setPage(i);
+    pager.scrollTo({ left: pageLeft(i), behavior: instant ? 'auto' : 'smooth' });
+  }
+  // Swipe: the finger has to travel clearly sideways. Once a drag reads as vertical (or diagonal)
+  // it stays a normal page scroll for the rest of that touch.
+  let sw = null;
+  pager.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1 || e.target.closest('input, textarea, select, .qt-days')) { sw = null; return; }
+    const t = e.touches[0];
+    sw = { x: t.clientX, y: t.clientY, base: pager.scrollLeft, mode: null };
   }, { passive: true });
-  function goPage(i) { pager.scrollTo({ left: pages[i].offsetLeft - pages[0].offsetLeft, behavior: 'smooth' }); }
+  pager.addEventListener('touchmove', e => {
+    if (!sw) return;
+    const t = e.touches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y;
+    if (!sw.mode) {
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      sw.mode = Math.abs(dx) > Math.abs(dy) * 2 ? 'x' : 'y';
+    }
+    if (sw.mode !== 'x') return;
+    e.preventDefault();                       // keep the page from scrolling up/down mid-swipe
+    pager.scrollLeft = sw.base - dx;          // the page follows the finger
+  }, { passive: false });
+  pager.addEventListener('touchend', e => {
+    if (!sw) return;
+    const s = sw; sw = null;
+    if (s.mode !== 'x') return;
+    const dx = e.changedTouches[0].clientX - s.x;
+    goPage(Math.abs(dx) > 60 ? curPage + (dx < 0 ? 1 : -1) : curPage);
+  });
+  pager.addEventListener('touchcancel', () => { if (sw && sw.mode === 'x') goPage(curPage); sw = null; });
   tabs.forEach((t, i) => t.addEventListener('click', () => goPage(i)));
   if (window.ResizeObserver) { const ro = new ResizeObserver(fitPager); pages.forEach(p => ro.observe(p)); }
-  window.addEventListener('resize', fitPager);
+  window.addEventListener('resize', () => { fitPager(); pager.scrollLeft = pageLeft(curPage); });
 
   // verse editing
   function openVerse(open) {
@@ -1440,18 +1476,88 @@ textarea, input[type="text"] {
     render();
   });
 
+  /* ---------- come back to the same spot after switching to another app ---------- */
+  // Phones often unload a page that sits in the background. Everything typed is saved the moment
+  // the app is left, together with where the person was: page, date, week, open editor, cursor.
+  const UI_KEY = 'prayer-tree-ui', UI_MAX_AGE = 6 * 60 * 60 * 1000;
+  function flushAll() { flushMemo(); flushWord(); flushPerson(); }
+  function saveUi() {
+    try {
+      const a = document.activeElement;
+      const typing = a && a.id && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT');
+      localStorage.setItem(UI_KEY, JSON.stringify({
+        t: Date.now(), page: curPage, sy: Math.round(window.scrollY),
+        view: S.view, y: S.y, m: S.m, sel: S.sel,
+        week: ymd(S.week), qweek: ymd(S.qweek), qtDay: S.qtDay,
+        person: pCur && !$('pSheet').hidden ? pCur.id : null,
+        pScroll: $('pSheet').hidden ? 0 : $('pSheet').querySelector('.sheet-body').scrollTop,
+        verse: $('verseForm').hidden ? null : { text: $('verseText').value, ref: $('verseRef').value },
+        focus: typing ? a.id : null,
+        caret: typing && typeof a.selectionStart === 'number' ? a.selectionStart : null,
+        inner: typing ? a.scrollTop : 0
+      }));
+    } catch (e) {}
+  }
+  function leaving() { flushAll(); saveUi(); }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') leaving(); });
+  window.addEventListener('pagehide', leaving);
+  document.addEventListener('focusin', saveUi);
+
+  let UI = null;
+  try { UI = JSON.parse(localStorage.getItem(UI_KEY) || 'null'); } catch (e) {}
+  if (UI && !(Date.now() - UI.t < UI_MAX_AGE)) UI = null;
+
   lsLoad();
   if (!storageOk) $('storeNote').textContent = '이 브라우저는 저장을 막고 있어요(시크릿 모드 등). 일반 모드로 열어 주세요.';
   else $('storeNote').textContent = '로그인 없이 이 휴대폰에만 저장돼요. 다른 사람의 기록과 섞이지 않아요.';
   $('goPrayIcon').innerHTML = blossom(0, 0, 0, 0.95, false).replace('class="bloom"', '');
   migrateWord();
+  if (UI) {
+    if (UI.view === 'month' || UI.view === 'year') S.view = UI.view;
+    if (UI.y && UI.m) { S.y = UI.y; S.m = UI.m; }
+    if (UI.sel) S.sel = UI.sel;
+    if (UI.week) S.week = fromYmd(UI.week);
+    if (UI.qweek) S.qweek = fromYmd(UI.qweek);
+    if (UI.qtDay >= 0 && UI.qtDay <= 6) S.qtDay = UI.qtDay;
+  }
   render();
   renderWord();
   renderQt();
   renderPeople();
   fitPager();
+
+  function restoreSpot() {
+    if (!UI) return;
+    const ui = UI; UI = null;
+    if (ui.page > 0) goPage(ui.page, true);
+    fitPager();
+    if (ui.verse) { openVerse(true); $('verseText').value = ui.verse.text; $('verseRef').value = ui.verse.ref; }
+    if (ui.person && S.people.some(p => p.id === ui.person)) {
+      openPerson(ui.person);
+      $('pSheet').querySelector('.sheet-body').scrollTop = ui.pScroll || 0;
+    }
+    window.scrollTo(0, ui.sy || 0);
+    const el = ui.focus && $(ui.focus);
+    if (el && !el.closest('[hidden]')) {
+      if (el.classList.contains('long')) {        // it was being edited: reopen it for typing
+        el.dataset.editing = '1'; el.readOnly = false; el.classList.remove('long');
+        const btn = document.querySelector('[data-full="' + el.id + '"]'); if (btn) btn.hidden = true;
+      }
+      try {
+        el.focus({ preventScroll: true });
+        if (ui.caret != null && el.setSelectionRange) el.setSelectionRange(ui.caret, ui.caret);
+        el.scrollTop = ui.inner || 0;
+      } catch (e) {}
+    }
+  }
   // the bundled font can change line heights, so re-measure long fields once it is ready
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { ['memo', 'sun', 'fri', 'youth', 'qt'].forEach(markLong); fitPager(); });
+  const fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+  fontsReady.then(() => {
+    ['memo'].concat(['sun', 'fri', 'youth', 'qt'].flatMap(k => [k + '-text', k + '-think'])).forEach(k => markLong(k));
+    fitPager();
+    setTimeout(restoreSpot, 0);
+  });
+  setTimeout(restoreSpot, 1500);   // in case the font never reports ready
 })();
 </script>
 
