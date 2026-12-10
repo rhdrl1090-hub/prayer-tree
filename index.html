@@ -335,6 +335,9 @@ textarea, input[type="text"] {
 .mv-item .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mv-item .cur { display: block; font-size: .72rem; color: var(--muted); }
 .mv-item:has(input:checked) { background: var(--blossom-soft); }
+.mv-more { margin-top: 6px; border: 2px dashed var(--line); background: none; border-radius: 16px; padding: 10px 12px; font-size: .86rem; color: var(--blossom-core); }
+.mv-others { display: flex; flex-direction: column; gap: 6px; }
+.mv-others .mv-item .cur { color: var(--sat); }
 @keyframes fadein { from { opacity: 0; } }
 @keyframes sheetin { from { transform: translateY(24px) scale(.97); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .sheet-backdrop, .sheet { animation: none; } }
@@ -611,7 +614,7 @@ textarea, input[type="text"] {
         <button type="button" class="sheet-x" id="mvClose" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 L18 18 M18 6 L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
       </div>
       <div class="sheet-body person-form">
-        <p class="hint" style="margin:0 0 4px">이 파트에 넣을 사람을 고르세요. 이미 이 파트에 있는 사람은 체크를 풀면 '파트 없음'으로 빠져요.</p>
+        <p class="hint" style="margin:0 0 4px">이 파트에 넣을 사람을 고르세요. 이 파트 사람과 아직 파트가 없는 사람만 보여요. 체크를 풀면 '파트 없음'으로 빠져요.</p>
         <div class="mv-list" id="mvList"></div>
       </div>
       <div class="sheet-foot">
@@ -1636,7 +1639,9 @@ textarea, input[type="text"] {
       p.textContent = '아직 적어 둔 사람이 없어요. 먼저 "+ 사람 추가"로 사람을 적어 주세요.';
       list.appendChild(p);
     }
-    S.people.forEach(p => {
+    // by default only people in this part or in no part; people already in another part sit
+    // behind a button so they are not moved by accident
+    function row(p) {
       const lab = document.createElement('label'); lab.className = 'mv-item';
       const av = avatarOf(p, S.people.indexOf(p));
       lab.innerHTML = '<input type="checkbox"><span class="' + av.cls + '"></span><span class="nm"><span class="n"></span><span class="cur"></span></span>';
@@ -1645,8 +1650,29 @@ textarea, input[type="text"] {
       lab.querySelector('.n').textContent = p.name || '이름 없음';
       const curPart = S.parts.find(x => x.id === p.part);
       lab.querySelector('.cur').textContent = curPart ? (curPart.id === g.id ? '이 파트에 있어요' : '지금: ' + curPart.name) : '지금: 파트 없음';
-      list.appendChild(lab);
-    });
+      return lab;
+    }
+    const mine = S.people.filter(p => p.part === g.id || !partOfPerson(p));
+    const others = S.people.filter(p => partOfPerson(p) && p.part !== g.id);
+    mine.forEach(p => list.appendChild(row(p)));
+    if (S.people.length && !mine.length) {
+      const p = document.createElement('p'); p.className = 'parts-none';
+      p.textContent = '파트가 없는 사람이 없어요. 다른 파트에 있는 사람을 데려오려면 아래 버튼을 눌러 주세요.';
+      list.appendChild(p);
+    }
+    if (others.length) {
+      const tog = document.createElement('button'); tog.type = 'button'; tog.className = 'mv-more';
+      tog.setAttribute('aria-expanded', 'false');
+      tog.textContent = '다른 파트에 있는 사람 보기 (' + others.length + '명)';
+      const box = document.createElement('div'); box.className = 'mv-others'; box.hidden = true;
+      others.forEach(p => box.appendChild(row(p)));
+      tog.addEventListener('click', () => {
+        box.hidden = !box.hidden;
+        tog.setAttribute('aria-expanded', String(!box.hidden));
+        tog.textContent = (box.hidden ? '다른 파트에 있는 사람 보기 (' : '다른 파트에 있는 사람 숨기기 (') + others.length + '명)';
+      });
+      list.appendChild(tog); list.appendChild(box);
+    }
     updateMoveBtn();
     $('mvSheet').hidden = false; syncScrollLock();
   }
