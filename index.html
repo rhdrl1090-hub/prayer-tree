@@ -287,6 +287,54 @@ textarea, input[type="text"] {
 .person-form .word-text { min-height: 110px; }
 .person-form .lined { margin-top: 0; min-height: 160px; box-shadow: inset 0 0 0 2px var(--line); }
 .person-form input[type="text"], .person-form .word-text { background: var(--bg); border-color: transparent; }
+
+/* 파트: groups of people */
+.people-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-top: 12px; }
+.people-actions .add-person { margin-top: 0; }
+.people-actions .btn { padding: 11px 16px; font-size: .95rem; }
+.part-sec { display: flex; flex-direction: column; gap: 10px; }
+.part-head { display: flex; align-items: center; gap: 6px; padding: 2px 2px 0; }
+.part-toggle {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; border: 0; background: none;
+  padding: 6px 2px; text-align: left; font-size: 1.08rem; color: var(--ink);
+}
+.part-toggle .pn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.part-toggle .caret { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--blossom-soft); color: var(--blossom-core); display: grid; place-items: center; transition: transform .2s; }
+.part-toggle .caret svg { width: 12px; height: 12px; }
+.part-sec.collapsed .caret { transform: rotate(-90deg); }
+.part-toggle .cnt { flex: none; font-size: .74rem; color: var(--muted); background: var(--surface); border-radius: 999px; padding: 1px 9px; }
+.part-sec.none .part-toggle .pn { color: var(--muted); }
+.mini-btn.on { background: var(--blossom-deep); color: var(--on-accent); }
+.person.sorting { grid-template-columns: 46px minmax(0, 1fr) auto; align-items: center; padding: 10px 10px 10px 14px; box-shadow: 0 0 0 2px var(--blossom-soft), 0 6px 18px var(--shadow); }
+.person.sorting .nm { font-size: 1.02rem; }
+.sort-btns { display: flex; gap: 6px; }
+.sort-btns .icon-btn { background: var(--blossom-soft); color: var(--blossom-core); width: 40px; height: 40px; }
+.sort-hint { margin: 0; font-size: .8rem; color: var(--blossom-core); padding: 0 4px; }
+.mini-btn { flex: none; border: 0; border-radius: 999px; padding: 6px 11px; font-size: .78rem; background: var(--surface); color: var(--blossom-core); box-shadow: 0 2px 8px var(--shadow); }
+.part-body { display: flex; flex-direction: column; gap: 10px; }
+.part-sec.collapsed .part-body { display: none; }
+.part-empty { font-size: .84rem; color: var(--muted); border: 2px dashed var(--line); border-radius: 18px; padding: 12px 14px; }
+.part-picks { display: flex; flex-wrap: wrap; gap: 6px; }
+.pick { border: 2px solid var(--line); background: var(--surface); border-radius: 999px; padding: 5px 12px; font-size: .84rem; color: var(--muted); }
+.pick[aria-pressed="true"] { background: var(--blossom-deep); border-color: var(--blossom-deep); color: var(--on-accent); }
+.pick.add { border-style: dashed; color: var(--blossom-core); }
+.part-rows { display: flex; flex-direction: column; gap: 8px; }
+.part-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 4px; align-items: center; }
+.part-row .meta { grid-column: 1 / -1; font-size: .72rem; color: var(--muted); margin: -4px 0 2px 6px; }
+.icon-btn { width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--bg); color: var(--muted); display: grid; place-items: center; padding: 0; }
+.icon-btn svg { width: 16px; height: 16px; }
+.icon-btn:disabled { opacity: .35; }
+.icon-btn.del { color: var(--sun-day); }
+.icon-btn.del.armed { width: auto; padding: 0 10px; border-radius: 999px; background: var(--sun-day); color: var(--on-accent); font-size: .74rem; }
+.part-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; margin-top: 8px; }
+.parts-none { font-size: .86rem; color: var(--muted); text-align: center; padding: 8px; }
+.mv-list { display: flex; flex-direction: column; gap: 6px; }
+.mv-item { display: grid; grid-template-columns: auto 36px minmax(0, 1fr); gap: 10px; align-items: center; padding: 8px 12px; border-radius: 16px; background: var(--bg); cursor: pointer; }
+.mv-item input { width: 20px; height: 20px; margin: 0; accent-color: var(--blossom-deep); }
+.mv-item .avatar { width: 36px; height: 36px; font-size: .95rem; }
+.mv-item .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mv-item .cur { display: block; font-size: .72rem; color: var(--muted); }
+.mv-item:has(input:checked) { background: var(--blossom-soft); }
 @keyframes fadein { from { opacity: 0; } }
 @keyframes sheetin { from { transform: translateY(24px) scale(.97); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .sheet-backdrop, .sheet { animation: none; } }
@@ -461,8 +509,11 @@ textarea, input[type="text"] {
   <div class="page" id="pagePeople" role="tabpanel" aria-label="기도 노트">
     <section class="card people-intro">
       <div class="memo-head"><span class="day-title">함께 기도할 사람</span><span class="label" id="peopleCount"></span></div>
-      <p class="hint" style="margin-top:4px">이름, 신년예배 말씀, 그 사람을 위한 기도제목을 적어 두고 기도해요.</p>
-      <button type="button" class="btn primary add-person" id="addPerson">+ 사람 추가</button>
+      <p class="hint" style="margin-top:4px">이름, 신년예배 말씀, 그 사람을 위한 기도제목을 적어 두고 기도해요. 셀·친구·가족처럼 파트로 나눠 둘 수 있어요.</p>
+      <div class="people-actions">
+        <button type="button" class="btn primary add-person" id="addPerson">+ 사람 추가</button>
+        <button type="button" class="btn" id="manageParts">파트 관리</button>
+      </div>
     </section>
     <div class="people-list" id="peopleList"></div>
   </div><!-- /pagePeople -->
@@ -515,6 +566,8 @@ textarea, input[type="text"] {
       <div class="sheet-body person-form">
         <label class="field-label" for="pName">이름</label>
         <input type="text" id="pName" data-pf="name" placeholder="예) 김은혜 집사님" autocomplete="off">
+        <span class="field-label">파트</span>
+        <div class="part-picks" id="pParts" role="group" aria-label="파트 고르기"></div>
         <label class="field-label" for="pRef">신년예배 말씀 · 본문</label>
         <input type="text" id="pRef" data-pf="ref" placeholder="예) 이사야 41:10" autocomplete="off">
         <div class="ref-row"><a class="ref-link" id="pLink" target="_blank" rel="noopener" hidden></a>
@@ -527,6 +580,45 @@ textarea, input[type="text"] {
       <div class="sheet-foot">
         <button type="button" class="btn danger" id="pDelete">삭제</button>
         <div class="sheet-btns"><button type="button" class="btn primary" id="pDone">완료</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheet-backdrop" id="gSheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="gTitle">
+      <div class="sheet-head">
+        <h3 id="gTitle">파트 관리</h3>
+        <button type="button" class="sheet-x" id="gClose" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 L18 18 M18 6 L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+      </div>
+      <div class="sheet-body person-form">
+        <p class="hint" style="margin:0 0 4px">파트 이름을 누르면 바로 고칠 수 있어요. 화살표로 순서를 바꾸고, 파트를 지우면 그 안의 사람들은 '파트 없음'으로 옮겨져요.</p>
+        <div class="part-rows" id="gRows"></div>
+        <div class="part-add">
+          <input type="text" id="gNew" placeholder="새 파트 이름 (예: 우리 셀, 친구, 가족)" autocomplete="off" maxlength="20">
+          <button type="button" class="btn primary" id="gAdd">추가</button>
+        </div>
+      </div>
+      <div class="sheet-foot">
+        <div class="sheet-btns"><button type="button" class="btn primary" id="gDone">완료</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheet-backdrop" id="mvSheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mvTitle">
+      <div class="sheet-head">
+        <h3 id="mvTitle"></h3>
+        <button type="button" class="sheet-x" id="mvClose" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 L18 18 M18 6 L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+      </div>
+      <div class="sheet-body person-form">
+        <p class="hint" style="margin:0 0 4px">이 파트에 넣을 사람을 고르세요. 이미 이 파트에 있는 사람은 체크를 풀면 '파트 없음'으로 빠져요.</p>
+        <div class="mv-list" id="mvList"></div>
+      </div>
+      <div class="sheet-foot">
+        <div class="sheet-btns">
+          <button type="button" class="btn" id="mvCancel">취소</button>
+          <button type="button" class="btn primary" id="mvGo">옮기기</button>
+        </div>
       </div>
     </div>
   </div>
@@ -561,7 +653,8 @@ textarea, input[type="text"] {
     verse: { text: '', ref: '' },
     sel: now.getDate(),  // selected day in the month view
     word: {},            // { "2026-10-18" (week's Sunday): { sun|fri|youth: {...}, qtd: { "0".."6": {...} } } }
-    people: [],          // [{ id, name, ref, verse, prayer }] — 기도 노트
+    people: [],          // [{ id, name, ref, verse, prayer, part }] — 기도 노트
+    parts: [],           // [{ id, name, collapsed }] — 파트 (셀, 친구, 가족 …), in display order
     week: null           // Sunday (Date) of the week shown on the sermon page
   };
   function defaultSel() { return S.y === now.getFullYear() && S.m === now.getMonth() + 1 ? now.getDate() : 1; }
@@ -573,13 +666,13 @@ textarea, input[type="text"] {
   function lsLoad() {
     try {
       const raw = localStorage.getItem(LS_KEY);
-      if (raw) { const d = JSON.parse(raw); S.years = d.years || {}; S.verse = d.verse || S.verse; S.word = d.word || {}; S.people = Array.isArray(d.people) ? d.people : []; }
+      if (raw) { const d = JSON.parse(raw); S.years = d.years || {}; S.verse = d.verse || S.verse; S.word = d.word || {}; S.people = Array.isArray(d.people) ? d.people : []; S.parts = Array.isArray(d.parts) ? d.parts : []; }
     } catch (e) { storageOk = false; }
   }
   function setSaving(t) { $('saveState').textContent = t; }
   function persist() {
     try {
-      localStorage.setItem(LS_KEY, JSON.stringify({ years: S.years, verse: S.verse, word: S.word, people: S.people }));
+      localStorage.setItem(LS_KEY, JSON.stringify({ years: S.years, verse: S.verse, word: S.word, people: S.people, parts: S.parts }));
       setSaving('이 휴대폰에 저장됨');
     } catch (e) {
       storageOk = false;
@@ -1248,37 +1341,125 @@ textarea, input[type="text"] {
   let pCur = null, pTimer = null, pDirty = false, pDeleteArmed = false;
   function avatarOf(p, i) {
     const ch = (p.name || '').trim().charAt(0) || '?';
-    return { ch, cls: 'avatar c' + (i % 4) };
+    // colour follows the person (from their id), so it stays put when the order changes
+    let h = 0; for (const c of String(p.id || i)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    return { ch, cls: 'avatar c' + (h % 4) };
+  }
+  function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function partOfPerson(p) { return S.parts.some(g => g.id === p.part) ? p.part : null; }
+  // reorder mode: one section at a time shows ▲▼ on its cards ('' = 파트 없음)
+  let sortKey = null;
+  function groupKey(p) { return partOfPerson(p) || ''; }
+  function personCard(p, sorting, first, last) {
+    if (sorting) {
+      const d = document.createElement('div'); d.className = 'person sorting'; d.dataset.sid = p.id;
+      const av = avatarOf(p, S.people.indexOf(p));
+      d.innerHTML = '<span class="' + av.cls + '"></span><span class="info"><span class="who"><span class="nm"></span></span></span>' +
+        '<span class="sort-btns"><button type="button" class="icon-btn" data-pup aria-label="위로">' + UP + '</button>' +
+        '<button type="button" class="icon-btn" data-pdown aria-label="아래로">' + DOWN + '</button></span>';
+      d.querySelector('.avatar').textContent = av.ch;
+      d.querySelector('.nm').textContent = p.name || '이름 없음';
+      d.querySelector('[data-pup]').disabled = first;
+      d.querySelector('[data-pdown]').disabled = last;
+      return d;
+    }
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'person'; b.dataset.pid = p.id;
+    const av = avatarOf(p, S.people.indexOf(p));
+    b.innerHTML = '<span class="' + av.cls + '"></span><span class="info"><span class="who"><span class="nm"></span><span class="rf"></span></span>' +
+      '<span class="vs"></span><span class="pr"></span></span>';
+    b.querySelector('.avatar').textContent = av.ch;
+    b.querySelector('.nm').textContent = p.name || '이름 없음';
+    const rf = b.querySelector('.rf'); if (p.ref) rf.textContent = p.ref; else rf.remove();
+    b.querySelector('.vs').textContent = p.verse || '';
+    b.querySelector('.pr').textContent = p.prayer || '';
+    return b;
+  }
+  const CARET = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 L6 8 L9.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  // one foldable section per 파트, then '파트 없음' for everyone not in a part
+  function partSection(g, members) {
+    const key = g ? g.id : '', sorting = sortKey === key && members.length > 1;
+    const sec = document.createElement('section');
+    sec.className = 'part-sec' + (g ? '' : ' none') + (g && g.collapsed && !sorting ? ' collapsed' : '') + (sorting ? ' sorting' : '');
+    if (g) sec.dataset.gid = g.id;
+    sec.innerHTML = '<div class="part-head"><button type="button" class="part-toggle" aria-expanded="' + !(g && g.collapsed) + '">' +
+      '<span class="caret">' + CARET + '</span><span class="pn"></span><span class="cnt"></span></button>' +
+      (members.length > 1 ? '<button type="button" class="mini-btn' + (sorting ? ' on' : '') + '" data-sort="' + key + '">' + (sorting ? '순서 완료' : '순서') + '</button>' : '') +
+      (g && !sorting ? '<button type="button" class="mini-btn" data-move="' + g.id + '">옮겨넣기</button>' +
+           '<button type="button" class="mini-btn" data-addin="' + g.id + '" aria-label="이 파트에 사람 추가">+ 추가</button>' : '') +
+      '</div><div class="part-body"></div>';
+    sec.querySelector('.pn').textContent = g ? g.name : S.parts.length ? '파트 없음' : '전체';
+    sec.querySelector('.cnt').textContent = members.length + '명';
+    const body = sec.querySelector('.part-body');
+    if (!members.length) {
+      const e = document.createElement('p'); e.className = 'part-empty';
+      e.textContent = '아직 이 파트에 사람이 없어요. "옮겨넣기"로 데려오거나 "+ 추가"로 새로 적어 보세요.';
+      body.appendChild(e);
+    }
+    if (sorting) {
+      const h = document.createElement('p'); h.className = 'sort-hint';
+      h.textContent = '화살표로 순서를 바꾼 뒤 "순서 완료"를 누르세요.';
+      body.appendChild(h);
+    }
+    members.forEach((p, i) => body.appendChild(personCard(p, sorting, i === 0, i === members.length - 1)));
+    return sec;
   }
   function renderPeople() {
     const list = $('peopleList'); list.innerHTML = '';
-    $('peopleCount').textContent = S.people.length ? S.people.length + '명' : '';
-    if (!S.people.length) {
+    $('peopleCount').textContent = S.people.length ? S.people.length + '명' + (S.parts.length ? ' · 파트 ' + S.parts.length + '개' : '') : '';
+    if (!S.people.length && !S.parts.length) {
       const p = document.createElement('p'); p.className = 'people-empty';
       p.textContent = '아직 적어 둔 사람이 없어요. "+ 사람 추가"를 눌러 가족, 친구, 공동체 지체를 적어 보세요.';
       list.appendChild(p); return;
     }
-    S.people.forEach((p, i) => {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'person'; b.dataset.pid = p.id;
-      const av = avatarOf(p, i);
-      b.innerHTML = '<span class="' + av.cls + '"></span><span class="info"><span class="who"><span class="nm"></span><span class="rf"></span></span>' +
-        '<span class="vs"></span><span class="pr"></span></span>';
-      b.querySelector('.avatar').textContent = av.ch;
-      b.querySelector('.nm').textContent = p.name || '이름 없음';
-      const rf = b.querySelector('.rf'); if (p.ref) rf.textContent = p.ref; else rf.remove();
-      b.querySelector('.vs').textContent = p.verse || '';
-      b.querySelector('.pr').textContent = p.prayer || '';
-      list.appendChild(b);
-    });
+    if (!S.parts.length) { list.appendChild(partSection(null, S.people)); return; }
+    S.parts.forEach(g => list.appendChild(partSection(g, S.people.filter(p => p.part === g.id))));
+    const loose = S.people.filter(p => !partOfPerson(p));
+    if (loose.length) list.appendChild(partSection(null, loose));
   }
+  // swap a person with the neighbour in the same 파트; list order is the order of S.people
+  function movePerson(id, dir) {
+    const p = S.people.find(x => x.id === id); if (!p) return;
+    const key = groupKey(p), members = S.people.filter(x => groupKey(x) === key);
+    const q = members[members.indexOf(p) + dir]; if (!q) return;
+    const a = S.people.indexOf(p), b = S.people.indexOf(q);
+    S.people[a] = q; S.people[b] = p;
+    persist(); renderPeople();
+    const card = document.querySelector('[data-sid="' + id + '"]');
+    if (card) {
+      const btn = card.querySelector(dir < 0 ? '[data-pup]' : '[data-pdown]');
+      (btn && !btn.disabled ? btn : card.querySelector('.icon-btn:not(:disabled)'))?.focus({ preventScroll: true });
+      card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+  }
+  // part chooser inside the person editor
+  function renderPartPicks() {
+    if (!pCur) return;
+    const cur = partOfPerson(pCur);
+    const box = $('pParts'); box.innerHTML = '';
+    [{ id: null, name: '파트 없음' }].concat(S.parts).forEach(g => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'pick';
+      b.dataset.pick = g.id || ''; b.setAttribute('aria-pressed', cur === g.id);
+      b.textContent = g.name; box.appendChild(b);
+    });
+    const add = document.createElement('button'); add.type = 'button'; add.className = 'pick add';
+    add.dataset.newpart = '1'; add.textContent = '+ 새 파트'; box.appendChild(add);
+  }
+  $('pParts').addEventListener('click', e => {
+    if (!pCur) return;
+    if (e.target.closest('[data-newpart]')) { openParts(); return; }
+    const b = e.target.closest('[data-pick]'); if (!b) return;
+    if (b.dataset.pick) pCur.part = b.dataset.pick; else delete pCur.part;
+    renderPartPicks(); pDirty = true; flushPerson();
+  });
   function pEmpty(p) { return !P_FIELDS.some(f => p[f] && p[f].trim()); }
-  function openPerson(id) {
+  function openPerson(id, inPart) {
     let p = S.people.find(x => x.id === id);
-    if (!p) { p = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) }; S.people.push(p); }
+    if (!p) { p = { id: newId() }; if (inPart) p.part = inPart; S.people.push(p); }
     pCur = p; pDeleteArmed = false;
     $('pDelete').textContent = '삭제'; $('pDelete').classList.remove('armed');
     P_FIELDS.forEach(f => { $('p' + f.charAt(0).toUpperCase() + f.slice(1)).value = p[f] || ''; });
     paintPersonHead();
+    renderPartPicks();
     updateRefLink($('pLink'), $('pRef').value);
     $('pState').textContent = '';
     $('pSheet').hidden = false;
@@ -1350,9 +1531,153 @@ textarea, input[type="text"] {
   }
   $('addPerson').addEventListener('click', () => openPerson(null));
   $('peopleList').addEventListener('click', e => {
+    const so = e.target.closest('[data-sort]');
+    if (so) { sortKey = sortKey === so.dataset.sort ? null : so.dataset.sort; renderPeople(); fitPager(); return; }
+    const ud = e.target.closest('[data-pup], [data-pdown]');
+    if (ud) { movePerson(ud.closest('[data-sid]').dataset.sid, ud.hasAttribute('data-pup') ? -1 : 1); return; }
+    if (e.target.closest('.person.sorting')) return;
+    const mv = e.target.closest('[data-move]'); if (mv) { openMove(mv.dataset.move); return; }
+    const ad = e.target.closest('[data-addin]'); if (ad) { openPerson(null, ad.dataset.addin); return; }
+    const tg = e.target.closest('.part-toggle');
+    if (tg) {
+      const sec = tg.closest('.part-sec'), g = S.parts.find(x => x.id === sec.dataset.gid);
+      sec.classList.toggle('collapsed');
+      tg.setAttribute('aria-expanded', !sec.classList.contains('collapsed'));
+      if (g) { if (sec.classList.contains('collapsed')) g.collapsed = true; else delete g.collapsed; persist(); }
+      fitPager(); return;
+    }
     const b = e.target.closest('[data-pid]'); if (!b) return;
     if (e.target.closest('.pr')) openPersonView(b.dataset.pid); else openPerson(b.dataset.pid);
   });
+
+  /* ---------- 파트 관리: add, rename, reorder, delete ---------- */
+  const UP = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10 L8 6 L12 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const DOWN = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6 L8 10 L12 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const TRASH = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5 H13 M6.5 4.5 V3 H9.5 V4.5 M4.5 4.5 L5.2 13 H10.8 L11.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  let gArmed = null;
+  function syncScrollLock() {
+    document.documentElement.style.overflow = document.querySelector('.sheet-backdrop:not([hidden])') ? 'hidden' : '';
+  }
+  function renderPartRows() {
+    const box = $('gRows'); box.innerHTML = '';
+    if (!S.parts.length) {
+      const p = document.createElement('p'); p.className = 'parts-none';
+      p.textContent = '아직 만든 파트가 없어요. 아래에 이름을 적고 추가해 보세요.';
+      box.appendChild(p); return;
+    }
+    S.parts.forEach((g, i) => {
+      const n = S.people.filter(p => p.part === g.id).length;
+      const row = document.createElement('div'); row.className = 'part-row'; row.dataset.gid = g.id;
+      row.innerHTML = '<input type="text" maxlength="20" autocomplete="off" aria-label="파트 이름">' +
+        '<button type="button" class="icon-btn" data-up aria-label="위로">' + UP + '</button>' +
+        '<button type="button" class="icon-btn" data-down aria-label="아래로">' + DOWN + '</button>' +
+        '<button type="button" class="icon-btn del' + (gArmed === g.id ? ' armed' : '') + '" data-del aria-label="파트 삭제">' +
+          (gArmed === g.id ? '삭제할까요?' : TRASH) + '</button>' +
+        '<span class="meta"></span>';
+      row.querySelector('input').value = g.name;
+      row.querySelector('[data-up]').disabled = i === 0;
+      row.querySelector('[data-down]').disabled = i === S.parts.length - 1;
+      row.querySelector('.meta').textContent = n + '명';
+      box.appendChild(row);
+    });
+  }
+  function openParts() {
+    gArmed = null; renderPartRows(); $('gNew').value = '';
+    $('gSheet').hidden = false; syncScrollLock();
+    if (!S.parts.length) $('gNew').focus();
+  }
+  function closeParts() {
+    if ($('gSheet').hidden) return;
+    // keep any half-typed new part name
+    const name = $('gNew').value.trim(); if (name) addPart(name);
+    S.parts.forEach(g => { if (!g.name.trim()) g.name = '이름 없는 파트'; });
+    persist();
+    $('gSheet').hidden = true; syncScrollLock();
+    renderPeople(); renderPartPicks(); fitPager();
+  }
+  function addPart(name) {
+    S.parts.push({ id: newId(), name: name.slice(0, 20) });
+    persist(); $('gNew').value = ''; renderPartRows();
+  }
+  $('manageParts').addEventListener('click', openParts);
+  $('gAdd').addEventListener('click', () => { const v = $('gNew').value.trim(); if (v) addPart(v); $('gNew').focus(); });
+  $('gNew').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('gAdd').click(); } });
+  $('gRows').addEventListener('input', e => {
+    const row = e.target.closest('.part-row'); if (!row) return;
+    const g = S.parts.find(x => x.id === row.dataset.gid); if (!g) return;
+    g.name = e.target.value; persist();
+  });
+  $('gRows').addEventListener('click', e => {
+    const row = e.target.closest('.part-row'); if (!row) return;
+    const i = S.parts.findIndex(x => x.id === row.dataset.gid); if (i < 0) return;
+    if (e.target.closest('[data-up]') && i > 0) { S.parts.splice(i - 1, 0, S.parts.splice(i, 1)[0]); gArmed = null; persist(); renderPartRows(); }
+    else if (e.target.closest('[data-down]') && i < S.parts.length - 1) { S.parts.splice(i + 1, 0, S.parts.splice(i, 1)[0]); gArmed = null; persist(); renderPartRows(); }
+    else if (e.target.closest('[data-del]')) {
+      const id = S.parts[i].id;
+      if (gArmed !== id) { gArmed = id; renderPartRows(); return; }
+      S.parts.splice(i, 1);
+      S.people.forEach(p => { if (p.part === id) delete p.part; });
+      gArmed = null; persist(); renderPartRows();
+    }
+  });
+  $('gDone').addEventListener('click', closeParts);
+  $('gClose').addEventListener('click', closeParts);
+  $('gSheet').addEventListener('click', e => { if (e.target === $('gSheet')) closeParts(); });
+
+  /* ---------- 옮겨넣기: pick who belongs in one 파트 ---------- */
+  let mvPart = null;
+  function openMove(gid) {
+    const g = S.parts.find(x => x.id === gid); if (!g) return;
+    mvPart = g;
+    $('mvTitle').textContent = '"' + g.name + '" 파트에 옮겨넣기';
+    const list = $('mvList'); list.innerHTML = '';
+    if (!S.people.length) {
+      const p = document.createElement('p'); p.className = 'parts-none';
+      p.textContent = '아직 적어 둔 사람이 없어요. 먼저 "+ 사람 추가"로 사람을 적어 주세요.';
+      list.appendChild(p);
+    }
+    S.people.forEach(p => {
+      const lab = document.createElement('label'); lab.className = 'mv-item';
+      const av = avatarOf(p, S.people.indexOf(p));
+      lab.innerHTML = '<input type="checkbox"><span class="' + av.cls + '"></span><span class="nm"><span class="n"></span><span class="cur"></span></span>';
+      const cb = lab.querySelector('input'); cb.value = p.id; cb.checked = p.part === g.id;
+      lab.querySelector('.avatar').textContent = av.ch;
+      lab.querySelector('.n').textContent = p.name || '이름 없음';
+      const curPart = S.parts.find(x => x.id === p.part);
+      lab.querySelector('.cur').textContent = curPart ? (curPart.id === g.id ? '이 파트에 있어요' : '지금: ' + curPart.name) : '지금: 파트 없음';
+      list.appendChild(lab);
+    });
+    updateMoveBtn();
+    $('mvSheet').hidden = false; syncScrollLock();
+  }
+  function updateMoveBtn() {
+    if (!mvPart) return;
+    const changed = [...$('mvList').querySelectorAll('input')].filter(cb => {
+      const p = S.people.find(x => x.id === cb.value);
+      return p && cb.checked !== (p.part === mvPart.id);
+    }).length;
+    $('mvGo').textContent = changed ? changed + '명 옮기기' : '옮기기';
+    $('mvGo').disabled = !changed;
+  }
+  function closeMove() { mvPart = null; $('mvSheet').hidden = true; syncScrollLock(); }
+  $('mvList').addEventListener('change', updateMoveBtn);
+  $('mvGo').addEventListener('click', () => {
+    if (!mvPart) return;
+    $('mvList').querySelectorAll('input').forEach(cb => {
+      const p = S.people.find(x => x.id === cb.value); if (!p) return;
+      if (cb.checked) p.part = mvPart.id;
+      else if (p.part === mvPart.id) delete p.part;
+    });
+    persist(); closeMove(); renderPeople(); fitPager();
+  });
+  $('mvCancel').addEventListener('click', closeMove);
+  $('mvClose').addEventListener('click', closeMove);
+  $('mvSheet').addEventListener('click', e => { if (e.target === $('mvSheet')) closeMove(); });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (!$('mvSheet').hidden) { e.stopImmediatePropagation(); closeMove(); }
+    else if (!$('gSheet').hidden) { e.stopImmediatePropagation(); closeParts(); }
+  }, true);
   $('pDone').addEventListener('click', closePerson);
   $('pClose').addEventListener('click', closePerson);
   $('pSheet').addEventListener('click', e => { if (e.target === $('pSheet')) closePerson(); });
@@ -1441,7 +1766,7 @@ textarea, input[type="text"] {
 
   // backup: the whole record as one code the person can keep anywhere
   function makeCode() {
-    const json = JSON.stringify({ v: 3, years: S.years, verse: S.verse, word: S.word, people: S.people });
+    const json = JSON.stringify({ v: 4, years: S.years, verse: S.verse, word: S.word, people: S.people, parts: S.parts });
     return 'PT1:' + btoa(unescape(encodeURIComponent(json)));
   }
   $('backupCopy').addEventListener('click', () => {
@@ -1469,7 +1794,8 @@ textarea, input[type="text"] {
       return;
     }
     S.years = data.years || {}; S.verse = data.verse || { text: '', ref: '' }; S.word = data.word || {}; migrateWord();
-    S.people = Array.isArray(data.people) ? data.people : []; renderPeople();
+    S.people = Array.isArray(data.people) ? data.people : [];
+    S.parts = Array.isArray(data.parts) ? data.parts : []; renderPeople();
     persist(); renderWord(); renderQt(); restoreArmed = false; $('restoreGo').textContent = '불러오기';
     $('restoreArea').hidden = true; $('restoreText').value = '';
     $('backupMsg').textContent = '백업을 불러왔어요.';
